@@ -7,6 +7,8 @@ export const SITE_MAX_BYTES = 1_073_741_824;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const COMMIT = /^([0-9a-f]{40}|local)$/;
+// posts/<slug>/images/ に置ける画像のファイル名。同一オリジンで実行されうる種類(svg・html・js など)は認めない
+const IMAGE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.(png|jpe?g|gif|webp|avif)$/i;
 
 const isString = (v) => typeof v === 'string';
 const isStringOrNull = (v) => v === null || isString(v);
@@ -48,6 +50,10 @@ export async function verifyContent(contentDir, { assetsDir, maxBytes = SITE_MAX
     if (await hasSymlink(path.join(contentDir, dir))) problems.push(`${dir} にシンボリックリンクが含まれています`);
   }
   if (problems.length > 0) throw new GenError('D004', problems);
+  // posts には記事の本文(body.html)と画像だけを置ける。それ以外のファイルは公開物に持ち込まない
+  const unexpected = await countUnexpectedPostFiles(path.join(contentDir, 'posts'));
+  if (unexpected > 0) problems.push(`posts に公開できない種類のファイルが ${unexpected} 件あります`);
+  if (problems.length > 0) throw new GenError('D004', problems);
   const postsJson = await readJson(path.join(contentDir, 'data', 'posts.json'));
   const searchJson = await readJson(path.join(contentDir, 'data', 'search-index.json'));
   if (!postsJson.ok) problems.push(postsJson.missing ? 'posts.json がありません' : 'posts.json を JSON として読めません');
@@ -62,8 +68,10 @@ export async function verifyContent(contentDir, { assetsDir, maxBytes = SITE_MAX
     if (!(await isFile(path.join(contentDir, 'posts', post.slug, 'body.html')))) {
       problems.push(`posts.json の記事 ${post.slug} の body.html がありません`);
     }
-    if (post.ogImage && !(await isFile(path.join(contentDir, post.ogImage)))) {
-      problems.push(`posts.json の記事 ${post.slug} の ogImage がありません`);
+    for (const key of ['ogImage', 'leadImage']) {
+      if (post[key] && !(await isFile(path.join(contentDir, post[key])))) {
+        problems.push(`posts.json の記事 ${post.slug} の ${key} がありません`);
+      }
     }
   }
   const a = posts.map((p) => p.slug).sort();
@@ -111,7 +119,7 @@ function checkPostEntry(p) {
   if (!isStringArray(p.tags)) return 'tags';
   const prefix = `/posts/${p.slug}/images/`;
   for (const key of ['ogImage', 'leadImage']) {
-    if (!isStringOrNull(p[key]) || (p[key] && !(p[key].startsWith(prefix) && /^[A-Za-z0-9._-]+$/.test(p[key].slice(prefix.length))))) return key;
+    if (!isStringOrNull(p[key]) || (p[key] && !(p[key].startsWith(prefix) && IMAGE_NAME.test(p[key].slice(prefix.length))))) return key;
   }
   if ('draft' in p && typeof p.draft !== 'boolean') return 'draft';
   return null;
@@ -149,4 +157,29 @@ async function hasSymlink(dir) {
   if (!top.isDirectory()) return false;
   const entries = await fs.readdir(dir, { withFileTypes: true, recursive: true });
   return entries.some((entry) => entry.isSymbolicLink());
+}
+
+/**
+ * posts 配下で、`<slug>/body.html`・`<slug>/images/<画像>` 以外のファイルの数(posts がなければ 0)。
+ * ディレクトリも `<slug>`・`<slug>/images` 以外は数える。
+ */
+async function countUnexpectedPostFiles(postsDir) {
+  let entries;
+  try {
+    entries = await fs.readdir(postsDir, { withFileTypes: true, recursive: true });
+  } catch (e) {
+    if (e.code === 'ENOENT') return 0;
+    throw e;
+  }
+  let count = 0;
+  for (const entry of entries) {
+    const rel = path.relative(postsDir, path.join(entry.parentPath, entry.name)).split(path.sep);
+    const ok = entry.isDirectory()
+      ? (rel.length === 1 && SLUG.test(rel[0])) || (rel.length === 2 && SLUG.test(rel[0]) && rel[1] === 'images')
+      : entry.isFile() && SLUG.test(rel[0]) && (
+        (rel.length === 2 && rel[1] === 'body.html')
+        || (rel.length === 3 && rel[1] === 'images' && IMAGE_NAME.test(rel[2])));
+    if (!ok) count += 1;
+  }
+  return count;
 }

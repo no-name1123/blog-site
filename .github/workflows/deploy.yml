@@ -25,7 +25,13 @@ jobs:
         if: github.event_name == 'repository_dispatch'
         env:
           SOURCE_COMMIT: ${{ github.event.client_payload.sourceCommit }}
-        run: echo "公開依頼:dist from ${SOURCE_COMMIT}"
+        # 形式の正しい値だけをログに出す(改行などを含む値でログの行を偽らせない)
+        run: |
+          if [[ "$SOURCE_COMMIT" =~ ^([0-9a-f]{40}|local)$ ]]; then
+            echo "公開依頼:dist from ${SOURCE_COMMIT}"
+          else
+            echo "公開依頼:dist(sourceCommit の形式が正しくないため表示しません)"
+          fi
 
       - uses: actions/checkout@v7
         id: checkout-site

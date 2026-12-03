@@ -47,3 +47,9 @@ test('UT-WF-03 App のトークンは blog-content の contents:read・actions:r
   assert.match(withBlock, /client-id: \$\{\{ vars\.APP_CLIENT_ID \}\}\n/);
   assert.doesNotMatch(withBlock, /app-id:/);
 });
+
+test('公開依頼の sourceCommit は形式を確かめてからログに出す', () => {
+  const step = /- name: 公開依頼の内容\n((?:\s+.*\n)*?)\n/.exec(wf)?.[1] ?? '';
+  assert.match(step, /SOURCE_COMMIT: \$\{\{ github\.event\.client_payload\.sourceCommit \}\}/);
+  assert.match(step, /\[\[ "\$SOURCE_COMMIT" =~ \^\(\[0-9a-f\]\{40\}\|local\)\$ \]\]/);
+});
