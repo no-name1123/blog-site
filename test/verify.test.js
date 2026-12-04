@@ -88,14 +88,15 @@ test('D004 posts には body.html と画像以外のファイルを置けない'
     return dir;
   };
   await verify(await make('a/images/photo.JPG'));
-  for (const rel of ['a/x.html', 'a/x.js', 'a/images/x.svg', 'a/images/x.html', 'a/images/.hidden.png', 'a/other/x.png', 'readme.txt', 'Bad_Slug/body.html']) {
+  await verify(await make('a/images/figure.svg'));
+  for (const rel of ['a/x.html', 'a/x.js', 'a/x.svg', 'a/images/x.html', 'a/images/.hidden.png', 'a/other/x.png', 'readme.txt', 'Bad_Slug/body.html']) {
     await expectCode(verify(await make(rel)), 'D004');
   }
 });
 
 test('D004 ogImage・leadImage は画像のファイル名に限り、ファイルが必要', async (t) => {
   const dir = await makeTmp(t);
-  for (const leadImage of ['/posts/a/images/..', '/posts/a/images/.', '/posts/a/images/x.svg']) {
+  for (const leadImage of ['/posts/a/images/..', '/posts/a/images/.', '/posts/a/images/x.html']) {
     await expectCode(verify(await (async () => {
       const d = await makeTmp(t);
       await writeContent(d, [post('a')]);

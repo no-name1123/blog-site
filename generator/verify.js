@@ -7,8 +7,9 @@ export const SITE_MAX_BYTES = 1_073_741_824;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const COMMIT = /^([0-9a-f]{40}|local)$/;
-// posts/<slug>/images/ に置ける画像のファイル名。同一オリジンで実行されうる種類(svg・html・js など)は認めない
-const IMAGE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.(png|jpe?g|gif|webp|avif)$/i;
+// posts/<slug>/images/ に置ける画像のファイル名。html・js など同一オリジンで実行されうる種類は認めない。
+// svg は図に使うため認め、配信側(nginx)で svg だけにスクリプトを動かさない CSP を付ける
+const IMAGE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.(png|jpe?g|gif|webp|avif|svg)$/i;
 
 const isString = (v) => typeof v === 'string';
 const isStringOrNull = (v) => v === null || isString(v);
