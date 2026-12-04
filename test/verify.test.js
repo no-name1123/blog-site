@@ -78,3 +78,32 @@ test('D004 posts・data 内のシンボリックリンクは拒否する', async
   await fs.symlink(path.join(outside, 'secret.txt'), path.join(dir, 'posts/a/images/x.png'));
   await expectCode(verify(dir), 'D004');
 });
+
+test('D004 posts には body.html と画像以外のファイルを置けない', async (t) => {
+  const make = async (rel, data = 'x') => {
+    const dir = await makeTmp(t);
+    await writeContent(dir, [post('a', { leadImage: '/posts/a/images/lead.webp' })]);
+    await fs.mkdir(path.dirname(path.join(dir, 'posts', rel)), { recursive: true });
+    await fs.writeFile(path.join(dir, 'posts', rel), data);
+    return dir;
+  };
+  await verify(await make('a/images/photo.JPG'));
+  for (const rel of ['a/x.html', 'a/x.js', 'a/images/x.svg', 'a/images/x.html', 'a/images/.hidden.png', 'a/other/x.png', 'readme.txt', 'Bad_Slug/body.html']) {
+    await expectCode(verify(await make(rel)), 'D004');
+  }
+});
+
+test('D004 ogImage・leadImage は画像のファイル名に限り、ファイルが必要', async (t) => {
+  const dir = await makeTmp(t);
+  for (const leadImage of ['/posts/a/images/..', '/posts/a/images/.', '/posts/a/images/x.svg']) {
+    await expectCode(verify(await (async () => {
+      const d = await makeTmp(t);
+      await writeContent(d, [post('a')]);
+      await fs.writeFile(path.join(d, 'data/posts.json'), JSON.stringify({ formatVersion: 1, posts: [post('a', { leadImage })] }));
+      return d;
+    })()), 'D004');
+  }
+  await writeContent(dir, [post('a', { leadImage: '/posts/a/images/lead.png' })]);
+  await fs.rm(path.join(dir, 'posts/a/images/lead.png'));
+  await expectCode(verify(dir), 'D004');
+});
