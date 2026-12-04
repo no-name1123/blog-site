@@ -53,3 +53,16 @@ test('公開依頼の sourceCommit は形式を確かめてからログに出す
   assert.match(step, /SOURCE_COMMIT: \$\{\{ github\.event\.client_payload\.sourceCommit \}\}/);
   assert.match(step, /\[\[ "\$SOURCE_COMMIT" =~ \^\(\[0-9a-f\]\{40\}\|local\)\$ \]\]/);
 });
+
+test('nginx の設定例は svg にスクリプトを動かさない CSP を付け、他のヘッダも繰り返す', async () => {
+  const conf = await fs.readFile(new URL('../server/nginx.conf.example', import.meta.url), 'utf8');
+  const m = /location ~\* \\\.svg\$ \{\n((?:.*\n)*?) {4}\}/.exec(conf);
+  assert.ok(m, 'svg の location がありません');
+  const body = m[1];
+  assert.match(body, /Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox" always;/);
+  for (const h of ['Cache-Control', 'X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options']) {
+    assert.match(body, new RegExp(`add_header ${h} `), h);
+  }
+  // ドットファイルの拒否より後に置く(正規表現の location は先に書いたものが優先される)
+  assert.ok(conf.indexOf('location ~ /\\.') < conf.indexOf('location ~* \\.svg$'));
+});
