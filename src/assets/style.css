@@ -15,6 +15,18 @@
   --color-pre-bg: #ffffff;
   --color-pre-text: #1f2328;
   --color-error: #cf222e;
+  --color-mark: #fff3a3;
+  --color-mark-text: #1f2328;
+  --color-strong-line: #ffe58a;
+  --color-summary-bg: #eef6ff;
+  --color-summary-border: #0969da;
+  --color-point-bg: #fff8e1;
+  --color-point-border: #d4a72c;
+  --color-note-bg: #f1f8f4;
+  --color-note-border: #1a7f37;
+  --color-warning-bg: #fff1f0;
+  --color-warning-border: #cf222e;
+  --color-quote-bg: #f6f8fa;
 
   --font-sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", Meiryo, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "BIZ UDGothic", monospace;
@@ -48,6 +60,18 @@
     --color-pre-bg: #0d1117;
     --color-pre-text: #e6edf3;
     --color-error: #f85149;
+    --color-mark: #5c4b00;
+    --color-mark-text: #fff8c5;
+    --color-strong-line: #6e5a00;
+    --color-summary-bg: #0f2540;
+    --color-summary-border: #4493f8;
+    --color-point-bg: #2b2410;
+    --color-point-border: #d29922;
+    --color-note-bg: #102418;
+    --color-note-border: #3fb950;
+    --color-warning-bg: #2d1517;
+    --color-warning-border: #f85149;
+    --color-quote-bg: #1c232c;
   }
 }
 
@@ -106,29 +130,64 @@ main { padding-block: var(--space-4) var(--space-5); }
 .post-head { display: flex; flex-direction: column; gap: 12px; padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); }
 .post-head h1 { margin: 0; font-size: 1.5rem; line-height: 1.4; text-wrap: balance; }
 
-.prose { line-height: 1.8; letter-spacing: 0.02em; overflow-wrap: break-word; }
+.post-head .reading-time { white-space: nowrap; }
+
+/* 本文。md の # は h2、## は h3、### は h4 になる(変換で 1 段下げる)。日本語の長文を読みやすくするため、行間と段落の間を広めにとる */
+.prose { font-size: 1rem; line-height: 1.9; letter-spacing: 0.03em; overflow-wrap: break-word; }
 .prose > :first-child { margin-top: var(--space-4); }
-.prose p { margin: 1em 0; }
+.prose p { margin: 1.25em 0; }
 .prose a { text-decoration: underline; overflow-wrap: anywhere; }
-.prose h2 { margin: var(--space-5) 0 var(--space-2); padding-bottom: var(--space-2); font-size: 1.5rem; line-height: 1.4; border-bottom: 1px solid var(--color-border); }
-.prose h3 { margin: 32px 0 var(--space-2); font-size: 1.25rem; line-height: 1.4; }
-.prose h4, .prose h5, .prose h6 { margin: 32px 0 var(--space-2); font-size: 1rem; line-height: 1.5; }
+.prose h2, .prose h3 { margin: 56px 0 var(--space-3); padding: 10px 14px; font-size: 1.375rem; line-height: 1.45; background: var(--color-code-bg); border-inline-start: 5px solid var(--color-accent); border-radius: 0 var(--radius) var(--radius) 0; scroll-margin-top: var(--space-3); }
+.prose h4 { margin: 40px 0 var(--space-2); padding-bottom: 6px; font-size: 1.1875rem; line-height: 1.45; border-bottom: 2px solid var(--color-border); scroll-margin-top: var(--space-3); }
+.prose h5, .prose h6 { margin: 32px 0 var(--space-2); font-size: 1rem; line-height: 1.5; }
 .prose ul, .prose ol { padding-inline-start: 1.5em; }
 .prose li > ul, .prose li > ol { margin: 0; }
-.prose li + li { margin-top: 0.25em; }
+.prose li + li { margin-top: 0.4em; }
+.prose li::marker { color: var(--color-accent); }
 .prose .task-list-item { list-style: none; margin-inline-start: -1.5em; }
 .prose .task-list-item input { margin: 0 0.5em 0 0; vertical-align: -1px; }
-.prose blockquote { margin: 1em 0; padding-inline-start: var(--space-3); border-inline-start: 4px solid var(--color-border); color: var(--color-muted); }
+.prose blockquote { margin: 1.5em 0; padding: var(--space-2) var(--space-3); border-inline-start: 4px solid var(--color-border); background: var(--color-quote-bg); border-radius: 0 var(--radius) var(--radius) 0; color: var(--color-muted); }
+.prose blockquote > :first-child { margin-top: 0; }
+.prose blockquote > :last-child { margin-bottom: 0; }
 .prose hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-5) 0; }
 .prose del, .prose s { color: var(--color-muted); }
-.prose img { display: block; max-width: 100%; height: auto; margin: 1.5em auto; border-radius: var(--radius); }
+.prose img { display: block; max-width: 100%; height: auto; margin: 2em auto; border-radius: var(--radius); }
 .prose code { font-family: var(--font-mono); font-size: 0.875rem; background: var(--color-code-bg); padding: 0.2em 0.4em; border-radius: 4px; letter-spacing: 0; }
 .prose pre { font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.6; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); overflow-x: auto; letter-spacing: 0; }
 .prose pre code { background: none; padding: 0; font-size: inherit; }
 .prose pre.code { background-color: var(--color-pre-bg); color: var(--color-pre-text); }
-.prose table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.9375rem; line-height: 1.6; }
+.prose table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1.5em 0; font-size: 0.9375rem; line-height: 1.6; }
 .prose th, .prose td { border: 1px solid var(--color-border); padding: 6px 12px; }
 .prose th { background: var(--color-code-bg); font-weight: 700; }
+
+/* 強調。**太字** は下半分に線を引き、==マーカー== は蛍光ペンのように塗る */
+.prose strong { font-weight: 700; background: linear-gradient(transparent 62%, var(--color-strong-line) 62%); }
+.prose mark { padding: 0.1em 0.2em; color: var(--color-mark-text); background: var(--color-mark); border-radius: 3px; font-weight: 600; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.prose h2 strong, .prose h3 strong, .prose h4 strong, .prose .callout-title strong { background: none; }
+
+/* 囲み(> [!SUMMARY] など)。SUMMARY は記事冒頭の「この記事のポイント」 */
+.prose .callout { margin: 1.75em 0; padding: var(--space-3) 20px; border: 1px solid var(--color-border); border-inline-start: 5px solid var(--color-border); border-radius: var(--radius); background: var(--color-quote-bg); }
+.prose .callout > :last-child { margin-bottom: 0; }
+.prose .callout .callout-title { margin: 0 0 var(--space-2); font-weight: 700; line-height: 1.5; }
+.prose .callout ul, .prose .callout ol { margin: 0; }
+.prose .callout-summary { background: var(--color-summary-bg); border-color: var(--color-summary-border); }
+.prose .callout-summary .callout-title { color: var(--color-summary-border); }
+.prose .callout-summary li + li { margin-top: 0.5em; }
+.prose .callout-point { background: var(--color-point-bg); border-color: var(--color-point-border); }
+.prose .callout-note { background: var(--color-note-bg); border-color: var(--color-note-border); }
+.prose .callout-warning { background: var(--color-warning-bg); border-color: var(--color-warning-border); }
+
+/* 目次(app.js が見出しから作る) */
+.toc { margin: var(--space-4) 0 0; padding: var(--space-3) 20px; border: 1px solid var(--color-border); border-radius: var(--radius); font-size: 0.9375rem; line-height: 1.6; }
+.toc summary { font-weight: 700; cursor: pointer; }
+.toc ol { margin: var(--space-2) 0 0; padding-inline-start: 1.5em; }
+.toc li + li { margin-top: 0.3em; }
+.toc a { color: var(--color-text); }
+.toc a:hover { color: var(--color-accent); }
+
+/* 末尾の「参考」の一覧は小さめの文字で詰めて並べる */
+.prose .refs { font-size: 0.875rem; line-height: 1.6; color: var(--color-muted); }
+.prose .refs li + li { margin-top: 0.5em; }
 
 /* SC-03 タグ・カテゴリ一覧 */
 .stack { display: flex; flex-direction: column; gap: var(--space-4); }
@@ -156,6 +215,7 @@ main { padding-block: var(--space-4) var(--space-5); }
   .post-list.grid { grid-template-columns: repeat(2, 1fr); gap: var(--space-4); }
   .post.card { padding: var(--space-5); }
   .post-head h1 { font-size: 1.75rem; }
+  .prose { font-size: 1.0625rem; }
 }
 
 @media (max-width: 767.98px) {
