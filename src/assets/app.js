@@ -166,6 +166,50 @@
   }
 
   // 2.5.3 FN-011 記事詳細
+  var TOC_MIN_HEADINGS = 3;
+  var CHARS_PER_MINUTE = 500;
+
+  // 本文の差し込み後に、読みやすくするための補助(目次・読了の目安・参考の一覧)を付ける
+  function enhancePost(body) {
+    // md の ## が h3 になる(変換で 1 段下げる)ため、h2・h3 を節の見出しとして扱う
+    var headings = Array.prototype.slice.call(body.querySelectorAll('h2, h3'));
+    var refsHeading = null;
+    headings.forEach(function (h, i) {
+      h.setAttribute('id', 'sec-' + (i + 1));
+      if (h.textContent.trim() === '参考') refsHeading = h;
+    });
+    if (refsHeading && refsHeading.nextElementSibling && refsHeading.nextElementSibling.tagName === 'UL') {
+      refsHeading.nextElementSibling.classList.add('refs');
+    }
+
+    var tocItems = headings.filter(function (h) { return h !== refsHeading; });
+    if (tocItems.length >= TOC_MIN_HEADINGS) {
+      var toc = el('details', { class: 'toc', open: '' }, [
+        el('summary', {}, ['目次']),
+        el('ol', {}, tocItems.map(function (h) {
+          return el('li', {}, [el('a', { href: '#' + h.getAttribute('id') }, [h.textContent])]);
+        })),
+      ]);
+      // 冒頭の「この記事のポイント」があれば、その直後に置く
+      var first = body.firstElementChild;
+      var anchor = first && first.classList.contains('callout-summary') ? first.nextSibling : body.firstChild;
+      body.insertBefore(toc, anchor);
+    }
+
+    var meta = document.querySelector('.post-head .meta');
+    var chars = body.textContent.replace(/\s+/g, '').length;
+    if (meta && chars > 0) {
+      var minutes = Math.max(1, Math.round(chars / CHARS_PER_MINUTE));
+      meta.appendChild(el('span', { class: 'reading-time' }, ['約 ' + minutes + ' 分で読めます']));
+    }
+
+    // 目次から来た URL(#sec-N)は本文の読み込み後でないと位置が決まらないため、ここで移動する
+    if (location.hash && /^#sec-[0-9]+$/.test(location.hash)) {
+      var target = document.getElementById(location.hash.slice(1));
+      if (target) target.scrollIntoView();
+    }
+  }
+
   function initPost() {
     var body = document.getElementById('post-body');
     body.setAttribute('aria-busy', 'true');
@@ -179,6 +223,10 @@
     }).then(function (html) {
       // body.html は変換時に許可リストで無害化済み(N-008)
       body.innerHTML = html;
+      // 補助の失敗で本文の表示を「読み込めませんでした」にしない
+      try {
+        enhancePost(body);
+      } catch (e) { /* 補助なしで表示を続ける */ }
     }).catch(function () {
       clear(body);
       var button = el('button', { class: 'btn', type: 'button' }, ['再読み込み']);
