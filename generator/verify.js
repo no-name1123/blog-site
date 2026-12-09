@@ -10,6 +10,8 @@ const COMMIT = /^([0-9a-f]{40}|local)$/;
 // posts/<slug>/images/ に置ける画像のファイル名。html・js など同一オリジンで実行されうる種類は認めない。
 // svg は図に使うため認め、配信側(nginx)で svg だけにスクリプトを動かさない CSP を付ける
 const IMAGE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.(png|jpe?g|gif|webp|avif|svg)$/i;
+// data に置けるファイル。ほかの種類は公開物に持ち込まない
+export const DATA_FILES = ['posts.json', 'search-index.json'];
 
 const isString = (v) => typeof v === 'string';
 const isStringOrNull = (v) => v === null || isString(v);
@@ -54,6 +56,8 @@ export async function verifyContent(contentDir, { assetsDir, maxBytes = SITE_MAX
   // posts には記事の本文(body.html)と画像だけを置ける。それ以外のファイルは公開物に持ち込まない
   const unexpected = await countUnexpectedPostFiles(path.join(contentDir, 'posts'));
   if (unexpected > 0) problems.push(`posts に公開できない種類のファイルが ${unexpected} 件あります`);
+  const unexpectedData = await countUnexpectedDataFiles(path.join(contentDir, 'data'));
+  if (unexpectedData > 0) problems.push(`data に公開できないファイルが ${unexpectedData} 件あります`);
   if (problems.length > 0) throw new GenError('D004', problems);
   const postsJson = await readJson(path.join(contentDir, 'data', 'posts.json'));
   const searchJson = await readJson(path.join(contentDir, 'data', 'search-index.json'));
@@ -183,4 +187,16 @@ async function countUnexpectedPostFiles(postsDir) {
     if (!ok) count += 1;
   }
   return count;
+}
+
+/** data 配下で、DATA_FILES 以外のファイル・ディレクトリの数(data がなければ 0) */
+async function countUnexpectedDataFiles(dataDir) {
+  let entries;
+  try {
+    entries = await fs.readdir(dataDir, { withFileTypes: true, recursive: true });
+  } catch (e) {
+    if (e.code === 'ENOENT') return 0;
+    throw e;
+  }
+  return entries.filter((entry) => !(entry.isFile() && entry.parentPath === dataDir && DATA_FILES.includes(entry.name))).length;
 }
