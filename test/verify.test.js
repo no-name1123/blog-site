@@ -94,6 +94,16 @@ test('D004 posts には body.html と画像以外のファイルを置けない'
   }
 });
 
+test('D004 data には posts.json・search-index.json 以外を置けない', async (t) => {
+  for (const rel of ['x.html', 'x.js', 'feed.xml', '.hidden', 'sub/x.json']) {
+    const dir = await makeTmp(t);
+    await writeContent(dir, [post('a')]);
+    await fs.mkdir(path.dirname(path.join(dir, 'data', rel)), { recursive: true });
+    await fs.writeFile(path.join(dir, 'data', rel), 'x');
+    await expectCode(verify(dir), 'D004');
+  }
+});
+
 test('D004 ogImage・leadImage は画像のファイル名に限り、ファイルが必要', async (t) => {
   const dir = await makeTmp(t);
   for (const leadImage of ['/posts/a/images/..', '/posts/a/images/.', '/posts/a/images/x.html']) {
